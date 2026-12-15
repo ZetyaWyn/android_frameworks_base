@@ -432,7 +432,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
      */
     @SystemServerLock(LockGuard.INDEX_WINDOW)
     final Object mGlobalLockWithoutBoost = mGlobalLock;
-    public ActivityTaskSupervisor mTaskSupervisor;
+    ActivityTaskSupervisor mTaskSupervisor;
     ActivityClientController mActivityClientController;
     WindowContainerVisibilityHelper mVisibilityHelper;
     RootWindowContainer mRootWindowContainer;

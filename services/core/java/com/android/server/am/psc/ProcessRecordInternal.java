@@ -1198,7 +1198,7 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy({"mServiceLock", "mProcLock"})
-    public void setSavedPriority(int savedPriority) {
+    void setSavedPriority(int savedPriority) {
         mSavedPriority = savedPriority;
     }
 
