@@ -336,14 +336,7 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
             "com.axion."
     };
 
-    private static final Set<String> VISIBLE_USER_ROM_PACKAGES = Set.of(
-            "org.lineageos.camelot",
-            "org.lineageos.aperture",
-            "org.lineageos.etar",
-            "org.lineageos.jelly",
-            "org.lineageos.twelve",
-            "org.lineageos.recorder"
-    );
+    private static final Set<String> VISIBLE_USER_ROM_PACKAGES = Set.of();
 
     private static final String[] UNTRUSTED_APP_DOMAINS = {
             ":untrusted_app",
