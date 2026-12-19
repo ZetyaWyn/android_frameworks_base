@@ -732,49 +732,62 @@ public final class AttestationUtils {
     public static int[] getPatchLevels(String[] packages) {
         TrickyStoreService.CustomPatchLevel customLevel =
                 TrickyStoreService.getInstance().getCustomPatchLevelForPackage(packages);
-        int system = getPatchLevelFromConfig(customLevel, false);
-        int vendor = getVendorPatchLevelFromConfig(customLevel, true);
-        int boot = getBootPatchLevelFromConfig(customLevel, true);
+        int system = getPatchLevelFromConfig(customLevel, false, packages);
+        int vendor = getVendorPatchLevelFromConfig(customLevel, true, packages);
+        int boot = getBootPatchLevelFromConfig(customLevel, true, packages);
         return new int[] {system, vendor, boot};
     }
 
-    private static String defaultSecurityPatch() {
-        try {
-            String pifPatch = android.security.pif.PlayIntegritySpoofService.getInstance()
-                    .getConfiguredSecurityPatch();
-            if (pifPatch != null && !pifPatch.isEmpty()) {
-                return pifPatch;
+    private static boolean isPifSpoofedPackage(String[] packages) {
+        if (packages == null) return false;
+        for (String pkg : packages) {
+            if ("com.google.android.gms".equals(pkg)
+                    || "com.android.vending".equals(pkg)) {
+                return true;
             }
-        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    private static String defaultSecurityPatch(String[] packages) {
+        if (isPifSpoofedPackage(packages)) {
+            try {
+                String pifPatch = android.security.pif.PlayIntegritySpoofService.getInstance()
+                        .getConfiguredSecurityPatch();
+                if (pifPatch != null && !pifPatch.isEmpty()) {
+                    return pifPatch;
+                }
+            } catch (Throwable ignored) {
+            }
         }
         return Build.VERSION.SECURITY_PATCH;
     }
 
     private static int getPatchLevelFromConfig(
-            TrickyStoreService.CustomPatchLevel level, boolean isLong) {
+            TrickyStoreService.CustomPatchLevel level, boolean isLong, String[] packages) {
         if (level != null && level.system != null) {
             Integer parsed = parsePatchLevel(level.system, isLong);
             if (parsed != null) return parsed;
         }
-        return convertPatchLevel(defaultSecurityPatch(), isLong);
+        return convertPatchLevel(defaultSecurityPatch(packages), isLong);
     }
 
     private static int getVendorPatchLevelFromConfig(
-            TrickyStoreService.CustomPatchLevel level, boolean isLong) {
+            TrickyStoreService.CustomPatchLevel level, boolean isLong, String[] packages) {
         if (level != null && level.vendor != null) {
             Integer parsed = parsePatchLevel(level.vendor, isLong);
             if (parsed != null) return parsed;
         }
-        return convertPatchLevel(defaultSecurityPatch(), isLong);
+        return convertPatchLevel(defaultSecurityPatch(packages), isLong);
     }
 
     private static int getBootPatchLevelFromConfig(
-            TrickyStoreService.CustomPatchLevel level, boolean isLong) {
+            TrickyStoreService.CustomPatchLevel level, boolean isLong, String[] packages) {
         if (level != null && level.boot != null) {
             Integer parsed = parsePatchLevel(level.boot, isLong);
             if (parsed != null) return parsed;
         }
-        return convertPatchLevel(defaultSecurityPatch(), isLong);
+        return convertPatchLevel(defaultSecurityPatch(packages), isLong);
     }
 
     public static int getPatchLevel(boolean isLong) {
@@ -783,7 +796,8 @@ public final class AttestationUtils {
 
     public static int getPatchLevel(boolean isLong, String[] packages) {
         return getPatchLevelFromConfig(
-                TrickyStoreService.getInstance().getCustomPatchLevelForPackage(packages), isLong);
+                TrickyStoreService.getInstance().getCustomPatchLevelForPackage(packages),
+                isLong, packages);
     }
 
     public static int getVendorPatchLevel(boolean isLong) {
@@ -792,7 +806,8 @@ public final class AttestationUtils {
 
     public static int getVendorPatchLevel(boolean isLong, String[] packages) {
         return getVendorPatchLevelFromConfig(
-                TrickyStoreService.getInstance().getCustomPatchLevelForPackage(packages), isLong);
+                TrickyStoreService.getInstance().getCustomPatchLevelForPackage(packages),
+                isLong, packages);
     }
 
     public static int getBootPatchLevel(boolean isLong) {
@@ -801,7 +816,8 @@ public final class AttestationUtils {
 
     public static int getBootPatchLevel(boolean isLong, String[] packages) {
         return getBootPatchLevelFromConfig(
-                TrickyStoreService.getInstance().getCustomPatchLevelForPackage(packages), isLong);
+                TrickyStoreService.getInstance().getCustomPatchLevelForPackage(packages),
+                isLong, packages);
     }
 
     /** Check YYYYMM or YYYYMMDD patch dates (with optional dashes), including leap years. */
