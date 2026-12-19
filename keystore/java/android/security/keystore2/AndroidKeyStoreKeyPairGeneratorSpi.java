@@ -763,7 +763,8 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
                             mAttestKeyDescriptor,
                             constructKeyGenerationArguments(), flags, additionalEntropy);
                 } catch (KeyStoreException e) {
-                    if (e.getErrorCode() == KeymasterDefs.KM_ERROR_CANNOT_ATTEST_IDS
+                    if (!isAttestationTarget
+                            && e.getErrorCode() == KeymasterDefs.KM_ERROR_CANNOT_ATTEST_IDS
                             && mSpec.isDevicePropertiesAttestationIncluded()) {
                         try {
                             Log.w(TAG, "Hardware ID attestation rejected (-66); retrying without device properties");
@@ -782,10 +783,13 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
                                     || code == KeymasterDefs.KM_ERROR_CANNOT_ATTEST_IDS)) {
                             Log.w(TAG, "Hardware attestation failed (code=" + code
                                     + "); falling back to software keybox attestation");
-                            TrickyStoreService.getInstance().noteTeeBroken();
+                            if (code == KeymasterDefs.KM_ERROR_ATTESTATION_KEYS_NOT_PROVISIONED) {
+                                TrickyStoreService.getInstance().noteTeeBroken();
+                            }
                             metadata = buildSoftwareAttestedKey(
                                     descriptor, iSecurityLevel, securityLevel, flags,
                                     requesterUid, packages);
+                            needHack = false;
                         } else {
                             throw e;
                         }
