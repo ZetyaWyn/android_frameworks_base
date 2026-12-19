@@ -309,8 +309,8 @@ public final class PlayIntegritySpoofService {
                 }
             }
 
-            String initialSdk = resolveDeviceInitialSdk(
-                    mBuildFields.get("DEVICE"), mDeviceInitialSdkInt);
+            String initialSdk = clampInitialSdk(resolveDeviceInitialSdk(
+                    mBuildFields.get("DEVICE"), mDeviceInitialSdkInt));
             if (initialSdk != null && !initialSdk.isEmpty()) {
                 mDeviceInitialSdkInt = initialSdk;
                 mBuildFields.put("DEVICE_INITIAL_SDK_INT", initialSdk);
@@ -471,15 +471,18 @@ public final class PlayIntegritySpoofService {
         for (int i = 0; i < keys.length && i < parts.size(); i++) {
             String val = parts.get(i);
             if (val.isEmpty()) continue;
+            if ("RELEASE".equals(keys[i])) {
+                val = releaseFromFingerprint(fingerprint);
+                if (val == null) continue;
+            }
             mBuildFields.put(keys[i], val);
         }
     }
 
     /**
      * Android release to report for a fingerprint (brand/product/device:release/id/...).
-     * A Canary fingerprint carries the literal "CANARY" where the release goes, which no
-     * app can read as a version, so that case takes this ROM's own release instead. Null
-     * when there is neither.
+     * Preview/Canary/Dev fingerprints carry non-numeric codenames ("CANARY", "DEV", etc.)
+     * where the release goes, so fall back to this ROM's numeric release instead.
      */
     private static String releaseFromFingerprint(String fingerprint) {
         if (fingerprint != null) {
@@ -487,11 +490,24 @@ public final class PlayIntegritySpoofService {
             final int slash = colon < 0 ? -1 : fingerprint.indexOf('/', colon + 1);
             if (slash > colon + 1) {
                 final String release = fingerprint.substring(colon + 1, slash);
-                if (!"CANARY".equalsIgnoreCase(release)) return release;
+                if (release.matches("\\d+(?:\\.\\d+)*")) return release;
             }
         }
         final String own = Build.VERSION.RELEASE;
         return (own == null || own.isEmpty()) ? null : own;
+    }
+
+    private static String clampInitialSdk(String sdk) {
+        if (sdk == null || sdk.isEmpty()) return sdk;
+        try {
+            int parsed = Integer.parseInt(sdk.trim());
+            if (Build.VERSION.SDK_INT > 0 && parsed > Build.VERSION.SDK_INT) {
+                return String.valueOf(Build.VERSION.SDK_INT);
+            }
+            return String.valueOf(parsed);
+        } catch (NumberFormatException e) {
+            return sdk;
+        }
     }
     private static int parseVendingSdkTarget(String value) {
         if (value == null || value.isEmpty()
@@ -624,7 +640,7 @@ public final class PlayIntegritySpoofService {
                 for (Map.Entry<String, String> entry : mBuildFields.entrySet()) {
                     String k = entry.getKey();
                     String v = entry.getValue();
-                    if ("RELEASE".equals(k) && "CANARY".equalsIgnoreCase(v)) {
+                    if ("RELEASE".equals(k) && !v.matches("\\d+(?:\\.\\d+)*")) {
                         v = releaseFromFingerprint(mBuildFields.get("FINGERPRINT"));
                         if (v == null) continue;
                     }
@@ -667,10 +683,10 @@ public final class PlayIntegritySpoofService {
 
         props.putIfAbsent("ro.board.first_api_level", "32");
 
-        String initialSdk = resolveDeviceInitialSdk(
-                mBuildFields.get("DEVICE"), mDeviceInitialSdkInt);
+        String initialSdk = clampInitialSdk(resolveDeviceInitialSdk(
+                mBuildFields.get("DEVICE"), mDeviceInitialSdkInt));
         if (initialSdk != null && !initialSdk.isEmpty()) {
-            props.putIfAbsent("ro.product.first_api_level", initialSdk);
+            props.put("ro.product.first_api_level", initialSdk);
         }
         putPropIfPresent(props, "ro.build.fingerprint", mBuildFields.get("FINGERPRINT"));
         putPropIfPresent(props, "ro.build.id", mBuildFields.get("ID"));
